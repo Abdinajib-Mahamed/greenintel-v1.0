@@ -1,0 +1,14 @@
+# Python 3.11 or 3.12; same TensorFlow/Keras/Pillow as the Colab export.
+tensorflow==2.19.1
+keras==3.9.2
+numpy==1.26.4
+pillow==11.1.0
+streamlit==1.44.1
+requests==2.32.4
+google-generativeai==0.8.5
+
+# Compatible gRPC/protobuf versions for the optional legacy Gemini client.
+protobuf==5.29.6
+grpcio==1.71.0
+grpcio-status==1.71.0
+google-api-core==2.24.2

@@ -1,0 +1,20 @@
+{
+  "train": {
+    "Blight": 689,
+    "Common Rust": 834,
+    "Gray Leaf Spot": 359,
+    "Healthy": 814
+  },
+  "validation": {
+    "Blight": 148,
+    "Common Rust": 179,
+    "Gray Leaf Spot": 77,
+    "Healthy": 174
+  },
+  "test": {
+    "Blight": 148,
+    "Common Rust": 179,
+    "Gray Leaf Spot": 77,
+    "Healthy": 174
+  }
+}

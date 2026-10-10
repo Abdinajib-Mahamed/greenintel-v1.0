@@ -1,0 +1,44 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+.venv312/
+venv/
+env/
+
+# Test and cache files
+.pytest_cache/
+.mypy_cache/
+.coverage
+
+# Secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Local caches
+.keras/
+.cache/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.log
+*.zip
+
+# Local datasets
+data/
+dataset/
+datasets/
+PlantVillage/
+
+# Codex/local tooling
+.codex/
