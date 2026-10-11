@@ -57,6 +57,24 @@ The model receives RGB maize leaf images resized to **256 × 256 pixels**.
 
 ---
 
+## GreenIntel in Action
+
+### Farmer-Focused Home
+
+![GreenIntel Home](docs/screenshots/greenintel-home.png)
+
+### Check a Maize Leaf
+
+![Maize Screening](docs/screenshots/maize-screening.png)
+
+### Explainable AI with Grad-CAM
+
+![Grad-CAM Explanation](docs/screenshots/gradcam-explanation.png)
+
+### Weather-Aware Disease Risk
+
+![Weather and Disease Risk](docs/screenshots/weather-risk.png)
+
 ## 2. Explainable AI with Grad-CAM
 
 GreenIntel does not only display a prediction.
