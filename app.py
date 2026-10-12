@@ -10,7 +10,12 @@ from pathlib import Path
 from inference import load_artifacts, predict_probabilities
 from prediction_policy import check_quality, accepts_prediction, QUALITY_MESSAGE, UNCERTAINTY_MESSAGE
 from maize_common import CLASS_NAMES
+from translations import translate, HOME_HERO, ABOUT_TEXT, GUIDANCE
 APP_DIR = Path(__file__).resolve().parent
+
+
+def t(text, **values):
+    return translate(text, st.session_state.get("language", "English"), **values)
 
 # ---------------------------------------------------------------------
 # Page config (must be first Streamlit call)
@@ -144,7 +149,8 @@ st.markdown("""
 # ---------------------------------------------------------------------
 def artifact_signature():
     # Invalidate cache when the model/metadata pair changes.
-    return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size)
+    return tuple((p.name, p.stat().st_mtime_ns, p.stat().st_size,
+                  hashlib.sha256(p.read_bytes()).hexdigest())
                  for p in (APP_DIR / "maize_disease_detection_model.keras",
                            APP_DIR / "model_metadata.json") if p.is_file())
 
@@ -163,41 +169,58 @@ def get_gradcam(signature):
     return GradCAM(model)
 
 
+def result_identity(image_identity):
+    """Bind session output to its source, artifacts and exact acceptance policy."""
+    policy = APP_DIR / "prediction_policy.json"
+    policy_identity = hashlib.sha256(policy.read_bytes()).hexdigest() if policy.is_file() else None
+    return (image_identity, artifact_signature(), policy_identity, tuple(CLASS_NAMES))
+
+
 def render_attention_map(image_like, result_index):
-    st.markdown("### Where the AI Focused")
-    st.caption("Technical explanation: Grad-CAM")
-    st.caption("Highlighted regions show where the model focused most when making this prediction.")
-    st.caption("Grad-CAM is an explainability aid, not proof that highlighted pixels "
-               "are biologically diseased tissue. It is not a disease segmentation map.")
+    st.markdown(t("### Where the AI Focused"))
+    st.caption(t("Technical explanation: Grad-CAM"))
+    st.caption(t("Highlighted regions show where the model focused most when making this prediction."))
+    st.caption(t("Grad-CAM is an explainability aid, not proof that highlighted pixels "
+               "are biologically diseased tissue. It is not a disease segmentation map."))
     try:
-        with st.spinner("Generating attention map..."):
-            attention = get_gradcam(artifact_signature()).generate(image_like, result_index)
+        saved = st.session_state["accepted_result"]
+        if "attention" not in saved:
+            # Cache failures too: language changes must never rerun Grad-CAM.
+            saved["attention"] = None
+            with st.spinner(t("Generating attention map...")):
+                saved["attention"] = get_gradcam(artifact_signature()).generate(image_like, result_index)
+        attention = saved["attention"]
+        if attention is None:
+            raise RuntimeError("Attention unavailable")
         original_col, overlay_col = st.columns(2)
         with original_col:
-            st.image(attention.original, caption="Original image", use_container_width=True)
+            st.image(attention.original, caption=t("Original image"), use_container_width=True)
         with overlay_col:
-            st.image(attention.overlay, caption=f"Attention for {CLASS_NAMES[result_index]}",
+            st.image(attention.overlay, caption=t("Attention for {disease}", disease=t(CLASS_NAMES[result_index])),
                      use_container_width=True)
-        st.caption("Yellow to red: increasing relative positive attention. "
-                   "Unhighlighted areas retain their original appearance.")
+        st.caption(t("Yellow to red: increasing relative positive attention. "
+                   "Unhighlighted areas retain their original appearance."))
         if not attention.has_positive_signal:
-            st.info("No positive Grad-CAM signal was found for this prediction; "
-                    "the overlay is unchanged. This does not establish leaf health.")
+            st.info(t("No positive Grad-CAM signal was found for this prediction; "
+                    "the overlay is unchanged. This does not establish leaf health."))
     except Exception:
-        st.info("The attention map could not be generated for this image. "
-                "Your prediction and recommendations are still available.")
+        st.info(t("The attention map could not be generated for this image. "
+                "Your prediction and recommendations are still available."))
 
 
 st.sidebar.title("GreenIntel")
-st.sidebar.caption("v1.0 · Maize screening & decision support")
+st.sidebar.caption(t("v1.0 · Maize screening & decision support"))
 st.sidebar.markdown("<hr>", unsafe_allow_html=True)
 
+st.session_state["navigation"] = st.session_state.get("navigation", "Home")
 PAGE = st.sidebar.selectbox(
-    "Navigate",
+    t("Navigate"),
     ["Home", "Check a Maize Leaf", "Disease Guide", "About GreenIntel"],
     index=0,
     key="navigation",
+    format_func=lambda name, language=st.session_state.get("language", "English"): translate(name, language),
 )
+st.sidebar.selectbox("Language / Luqadda", ["English", "Soomaali"], key="language")
 
 # ---------------------------------------------------------------------
 # Pages
@@ -207,31 +230,24 @@ def open_detection():
 
 
 def render_home():
-    st.markdown("""
-<div class="gi-hero">
-<p class="gi-eyebrow">GREENINTEL · V1.0</p>
-<h1>AI-powered maize disease screening<br>and decision support for farmers.</h1>
-<p>Take or upload a maize leaf photo to receive an AI-based screening result,
-practical guidance, and weather-related disease context.</p>
-</div>
-""", unsafe_allow_html=True)
-    st.button("Check a Maize Leaf", on_click=open_detection, type="primary")
-    st.caption("GreenIntel provides AI-based screening and decision support. It does not replace professional agricultural diagnosis.")
-    st.caption("Designed for farmers, agricultural extension workers, cooperatives, and digital agriculture communities.")
-    st.subheader("The problem")
-    st.write("Maize diseases can be difficult to identify early, especially where timely access to agricultural expertise is limited. Delayed identification may make it harder for farmers to decide what action to take.")
-    st.subheader("Who GreenIntel is for")
-    st.markdown("- **Smallholder maize farmers** — our primary users.\n- Somali and East African farming communities.\n- Agricultural extension workers.\n- Farmer cooperatives.\n- Students and researchers working in digital agriculture.")
-    st.subheader("What GreenIntel helps with")
+    st.markdown(t(HOME_HERO), unsafe_allow_html=True)
+    st.button(t("Check a Maize Leaf"), on_click=open_detection, type="primary")
+    st.caption(t("GreenIntel provides AI-based screening and decision support. It does not replace professional agricultural diagnosis."))
+    st.caption(t("Designed for farmers, agricultural extension workers, cooperatives, and digital agriculture communities."))
+    st.subheader(t("The problem"))
+    st.write(t("Maize diseases can be difficult to identify early, especially where timely access to agricultural expertise is limited. Delayed identification may make it harder for farmers to decide what action to take."))
+    st.subheader(t("Who GreenIntel is for"))
+    st.markdown(t("- **Smallholder maize farmers** — our primary users.\n- Somali and East African farming communities.\n- Agricultural extension workers.\n- Farmer cooperatives.\n- Students and researchers working in digital agriculture."))
+    st.subheader(t("What GreenIntel helps with"))
     features = [
         ("Identify Possible Leaf Problems", "Upload or capture a maize leaf image and receive an AI-based screening result.", '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h8v8H8zM9 1v3m6-3v3M9 20v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3"/>'),
         ("Understand the Result", "See a simple explanation of the prediction and where the AI focused.", '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
         ("Know What You Can Do", "Receive disease-specific guidance to support your next decision.", '<path d="M7 17a4 4 0 1 1 0-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 0 9H7zM8 20v2m5-2v2m5-2v2"/>'),
         ("Understand Weather Risk", "See whether upcoming weather conditions may favor supported maize diseases.", '<path d="M12 2l8 3v6c0 5-4 9-8 11-4-2-8-6-8-11V5zM8 12l3 3 5-6"/>'),
     ]
-    cards = "".join(f'<article class="gi-card"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">{icon}</svg><h3>{title}</h3><p>{body}</p></article>' for title, body, icon in features)
+    cards = "".join(f'<article class="gi-card"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">{icon}</svg><h3>{t(title)}</h3><p>{t(body)}</p></article>' for title, body, icon in features)
     st.markdown(f'<div class="gi-grid">{cards}</div>', unsafe_allow_html=True)
-    st.subheader("How GreenIntel works")
+    st.subheader(t("How GreenIntel works"))
     steps = ["Upload or capture a maize leaf image", "Confirm the image contains maize",
              "Basic image-quality checks", "AI screens the maize leaf",
              "See the AI screening result and model score", "See where the AI focused",
@@ -239,148 +255,66 @@ practical guidance, and weather-related disease context.</p>
     left, right = st.columns(2)
     for column, offset in ((left, 0), (right, 4)):
         with column:
-            st.markdown("".join(f'<div class="gi-step"><span>{i + 1:02d}</span>{steps[i]}</div>' for i in range(offset, offset + 4)), unsafe_allow_html=True)
-    st.subheader("Current scope")
+            st.markdown("".join(f'<div class="gi-step"><span>{i + 1:02d}</span>{t(steps[i])}</div>' for i in range(offset, offset + 4)), unsafe_allow_html=True)
+    st.subheader(t("Current scope"))
     with st.container(border=True):
-        st.markdown("**GreenIntel v1.0 supports maize leaf images:** Blight · Common Rust · Gray Leaf Spot · Healthy.")
-        st.write("Other crops are not currently supported, and unseen diseases may be misclassified. Model scores are not diagnostic certainty. Results measured on a controlled image dataset may not reflect performance on farm photos.")
-        st.caption("GreenIntel v1.0 is research-stage. You confirm that the image contains maize; automatic crop recognition is not yet available.")
+        st.markdown(t("**GreenIntel v1.0 supports maize leaf images:** Blight · Common Rust · Gray Leaf Spot · Healthy."))
+        st.write(t("Other crops are not currently supported, and unseen diseases may be misclassified. Model scores are not diagnostic certainty. Results measured on a controlled image dataset may not reflect performance on farm photos."))
+        st.caption(t("GreenIntel v1.0 is research-stage. You confirm that the image contains maize; automatic crop recognition is not yet available."))
 
 
 def render_about():
-    st.title("About GreenIntel")
-    st.caption("AI-powered agricultural decision support · Research-stage v1.0")
-    st.markdown("""
-## Why GreenIntel exists
-GreenIntel is an AI-powered agricultural decision-support system designed to help
-farmers and agricultural communities screen maize leaf diseases and make more
-informed crop-health decisions. It uses computer vision and deep learning to help
-identify potential maize leaf problems earlier and support further inspection.
-
-**Smallholder maize farmers are our primary users.** GreenIntel is designed with
-Somali and East African farming communities in mind, where timely access to
-agricultural expertise and plant-disease support may be limited. It also supports
-agricultural extension workers, farmer cooperatives, and students and researchers
-working in digital agriculture.
-
-The goal is accessible, understandable, practical screening and guidance for farmer
-decision-making. Local-language and voice access are part of the longer-term vision.
-Supporting productivity and food security is a motivation, not a measured outcome:
-GreenIntel has not demonstrated improvements in farmer income, productivity, food
-security, or crop losses. The current implementation remains research-stage v1.0.
-
-## How GreenIntel works
-Farmers upload or capture a maize leaf photo and confirm that it contains maize.
-Basic image-quality checks run before classification. Results are accompanied by
-an attention map, disease-specific guidance, live weather, and a 72-hour screen
-for weather conditions that may favor supported diseases.
-
-### The AI System
-Built with **Python, TensorFlow/Keras, and Streamlit**, GreenIntel uses **MobileNetV2**, a
-convolutional neural network (CNN) architecture, with **ImageNet transfer learning**.
-The disease classifier takes **256 × 256 RGB images** and predicts one of four
-supported classes: **Blight, Common Rust, Gray Leaf Spot, or Healthy**.
-Blight refers to Northern Corn Leaf Blight in this model.
-
-### Training and Evaluation
-The disease model was trained using maize images from **PlantVillage**.
-The recorded result is **approximately 96.2% accuracy on the held-out PlantVillage test split**.
-**This does not represent validated real-world field accuracy.**
-The evaluation uses an image-level split; similar leaves and backgrounds may occur
-across splits. External field-image evaluation remains necessary.
-
-### Explainability
-**Grad-CAM** highlights image regions that influenced the model’s prediction.
-It is an explainability aid, **not biological disease segmentation**. Highlighted
-pixels are not proof of diseased tissue.
-
-### Weather-Aware Decision Support
-**Open-Meteo** supplies current modeled weather and a **72-hour forecast**.
-A separate weather module uses transparent, rule-based heuristics for
-disease-favorability screening. It does not change the image classifier’s prediction.
-Weather-risk labels are **not outbreak forecasts**. Modeled weather is not on-site
-measurement, and leaf wetness is not directly measured; moisture proxies are used
-where required.
-
-### Current Limitations
-- Domain shift between PlantVillage and field images can affect predictions; external field accuracy is not yet fully validated.
-- Model confidence may be high even for incorrect predictions.
-- Generic pretrained maize validators produced false rejections; there is no validated automatic maize/non-maize gate yet.
-- Other crops and unseen diseases are unsupported.
-- Field-wide images may behave differently from close-up leaf images.
-- Weather values are model estimates; leaf moisture/wetness is approximated where required.
-
-### Future Work — not yet implemented
-- Somali/English language support and Somali voice assistance.
-- A dedicated CNN validator for **maize leaf / other plant / non-plant**.
-- External field-image validation and confidence calibration.
-- Out-of-distribution detection and model comparison experiments.
-- Additional crops and diseases only after maize is properly validated.
-""")
-    st.caption("GreenIntel provides AI-based screening and decision support. It does not replace professional agricultural diagnosis.")
+    st.title(t("About GreenIntel"))
+    st.caption(t("AI-powered agricultural decision support · Research-stage v1.0"))
+    st.markdown(t(ABOUT_TEXT))
+    st.caption(t("GreenIntel provides AI-based screening and decision support. It does not replace professional agricultural diagnosis."))
     with st.container(border=True):
-        st.subheader("Contact GreenIntel")
-        st.write("Questions about using GreenIntel, agricultural collaboration, research, or technical development are welcome.")
-        st.markdown("**Farmer Support** — Questions about using GreenIntel or understanding an AI screening result.\n\n"
+        st.subheader(t("Contact GreenIntel"))
+        st.write(t("Questions about using GreenIntel, agricultural collaboration, research, or technical development are welcome."))
+        st.markdown(t("**Farmer Support** — Questions about using GreenIntel or understanding an AI screening result.\n\n"
                     "**Agricultural Partnerships** — Collaboration with extension workers, farmer cooperatives, NGOs, and agricultural programs.\n\n"
-                    "**Research & Technical Collaboration** — Discussion around AI, digital agriculture, datasets, field validation, and future development.")
-        st.markdown("Email: [Abdinajib406@gmail.com](mailto:Abdinajib406@gmail.com)")
+                    "**Research & Technical Collaboration** — Discussion around AI, digital agriculture, datasets, field validation, and future development."))
+        st.markdown(t("Email: [Abdinajib406@gmail.com](mailto:Abdinajib406@gmail.com)"))
 
 
 def render_disease_guide():
-    st.title("Disease Guide")
-    st.write("Explore the four supported maize leaf conditions and the guidance already used by GreenIntel.")
-    st.caption("Reference guidance only — this page does not analyze an image or provide a diagnosis. The Healthy section describes guidance for that screening result.")
+    st.title(t("Disease Guide"))
+    st.write(t("Explore the four supported maize leaf conditions and the guidance already used by GreenIntel."))
+    st.caption(t("Reference guidance only — this page does not analyze an image or provide a diagnosis. The Healthy section describes guidance for that screening result."))
     for disease_name in CLASS_NAMES:
         with st.container(border=True):
-            st.subheader(disease_name)
+            st.subheader(t(disease_name))
             st.write(_disease_guidance(disease_name))
-    st.caption("GreenIntel provides AI-based screening and decision support. It does not replace professional agricultural diagnosis.")
+    st.caption(t("GreenIntel provides AI-based screening and decision support. It does not replace professional agricultural diagnosis."))
 
 
 def _disease_guidance(disease_name: str) -> str:
-    if disease_name == "Blight":
-        return (
-            "Xanuunka: **Northern corn leaf blight (Exserohilum turcicum)**.\n\n"
-            "**Talo:** Noocyo u adkaysta, wareeg dalagyada, nadiifi qashinka, fungicides (Azoxystrobin/Propiconazole) hore."
-        )
-    if disease_name == "Common Rust":
-        return (
-            "Xanuunka: **Common Rust (Puccinia sorghi)**.\n\n"
-            "**Talo:** Noocyo u adkaysta, foliar fungicides (mancozeb, pyraclostrobin, azoxystrobin+propiconazole), wareeg dalagyada, nadiifin."
-        )
-    if disease_name == "Gray Leaf Spot":
-        return (
-            "Xanuunka: **Gray Leaf Spot (Cercospora zeae-maydis)**.\n\n"
-            "**Talo:** Noocyo adkaysi leh, wareeg dalagyada, qari qashinka, fungicides strobilurin/triazole xilli hore."
-        )
-    return (
-        "Model-ku wuxuu saadaaliyey **Healthy**.\n\n"
-        "Bixi kormeer joogto ah, NPK dheellitiran, waraabin xigmad leh, wareeg dalagyada, IPM ka hortag cayayaan & cudur."
-    )
+    return t(GUIDANCE[disease_name])
 
 def render_disease_detection():
-    st.title("Check a Maize Leaf")
-    st.write("Upload or capture a clear, close-up maize leaf image for AI screening.")
-    st.info("GreenIntel v1.0 is designed for maize leaf images only. For best results, "
+    st.title(t("Check a Maize Leaf"))
+    st.write(t("Upload or capture a clear, close-up maize leaf image for AI screening."))
+    st.info(t("GreenIntel v1.0 is designed for maize leaf images only. For best results, "
             "upload a clear, close image of a maize leaf. Other plants, people, objects, "
-            "screenshots, and unsupported diseases are outside the supported scope.")
+            "screenshots, and unsupported diseases are outside the supported scope."))
     model_ready = False
     try:
         _, metadata = get_model(artifact_signature())
         model_ready = True
-        st.caption("Trained model loaded: " + metadata["architecture"])
+        st.caption(t("Trained model loaded: ") + metadata["architecture"])
     except Exception as exc:
-        st.error("The GreenIntel model could not be loaded. Check that the supplied model and matching metadata are available.")
-    st.caption("Research prototype: model scores are not diagnostic certainty. "
-               "Field images, non-maize images and unseen diseases may be misclassified.")
+        st.error(t("The GreenIntel model could not be loaded. Check that the supplied model and matching metadata are available."))
+    st.caption(t("Research prototype: model scores are not diagnostic certainty. "
+               "Field images, non-maize images and unseen diseases may be misclassified."))
 
-    tab_upload, tab_camera = st.tabs(["📤 Upload", "📷 Camera"])
+    tab_upload, tab_camera = st.tabs([t("📤 Upload"), t("📷 Camera")])
 
     with tab_upload:
-        uploaded = st.file_uploader("Choose an Image:", type=["jpg", "jpeg", "png"])
+        st.markdown(t("Choose an Image:"))
+        uploaded = st.file_uploader("Choose an Image:", label_visibility="collapsed", type=["jpg", "jpeg", "png"], key="leaf_upload")
     with tab_camera:
-        camera_photo = st.camera_input("Capture a maize leaf image")
+        st.markdown(t("Capture a maize leaf image"))
+        camera_photo = st.camera_input("Capture a maize leaf image", label_visibility="collapsed", key="leaf_camera")
 
     img_for_model = camera_photo or uploaded
 
@@ -393,7 +327,8 @@ def render_disease_detection():
         preset_index = names.index(st.session_state["region"]["name"])
     except Exception:
         preset_index = 0
-    selected_name = st.selectbox("Select your city for weather context", names, index=preset_index)
+    st.session_state["weather_city"] = st.session_state.get("weather_city", names[preset_index])
+    selected_name = st.selectbox(t("Select your city for weather context"), names, index=preset_index, key="weather_city")
     selected_region = next(r for r in REGIONS if r["name"] == selected_name)
     st.session_state["region"] = selected_region
 
@@ -402,50 +337,69 @@ def render_disease_detection():
         source_kind = "camera" if camera_photo is not None else "upload"
         identity = source_kind + hashlib.sha256(image_bytes).hexdigest()
         if st.session_state.get("confirmation_image") != identity:
+            st.session_state.pop("accepted_result", None)
             st.session_state["maize_confirmed"] = False
             st.session_state["confirmation_image"] = identity
-        confirmed = st.checkbox("I confirm this image contains a maize leaf.", key="maize_confirmed")
+        st.session_state["maize_confirmed"] = st.session_state.get("maize_confirmed", False)
+        confirmed = st.checkbox(t("I confirm this image contains a maize leaf."), key="maize_confirmed")
+        compatible = result_identity(identity)
+        saved = st.session_state.get("accepted_result")
+        if not confirmed or not model_ready or (saved and saved["identity"] != compatible):
+            st.session_state.pop("accepted_result", None)
         image, quality_failure = check_quality(image_bytes)
         if quality_failure:
-            st.error(QUALITY_MESSAGE)
-            st.caption(quality_failure)
+            st.session_state.pop("accepted_result", None)
+            st.error(t(QUALITY_MESSAGE))
+            st.caption(t(quality_failure))
             return
-        st.image(image, caption="Uploaded Image", width=300)
+        st.image(image, caption=t("Uploaded Image"), width=300)
         if not confirmed:
-            st.info("Please confirm this image contains a maize leaf before analysis.")
-        if st.button("Predict", disabled=not model_ready):
+            st.info(t("Please confirm this image contains a maize leaf before analysis."))
+        if st.button(t("Predict"), disabled=not model_ready):
+            st.session_state.pop("accepted_result", None)
             if not confirmed:
                 return
-            with st.spinner("Analyzing the image..."):
+            with st.spinner(t("Analyzing the image...")):
                 try:
                     probabilities = model_prediction(image_bytes)
                     if not accepts_prediction(probabilities, APP_DIR / "prediction_policy.json"):
-                        st.warning("Prediction uncertain")
-                        st.info(UNCERTAINTY_MESSAGE)
+                        st.warning(t("Prediction uncertain"))
+                        st.info(t(UNCERTAINTY_MESSAGE))
                         return
                     result_index = int(np.argmax(probabilities))
-                    confidence_pct = round(float(probabilities[result_index]) * 100, 2)
-                    disease_name = CLASS_NAMES[result_index]
-                    prediction_col, score_col = st.columns(2)
-                    prediction_col.metric("AI Screening Result", disease_name)
-                    score_col.metric("Model Score", f"{confidence_pct:.2f}%")
-                    st.caption("Model scores are not diagnostic certainty. Confirm findings with a field inspection.")
-                    render_attention_map(img_for_model, result_index)
-                    st.markdown("### What You Can Do")
-                    st.write(_disease_guidance(disease_name))
+                    st.session_state["accepted_result"] = {
+                        "identity": compatible,
+                        "probabilities": probabilities.copy(),
+                        "result_index": result_index,
+                    }
 
                 except Exception as e:
-                    st.error(f"An error occurred during prediction: {e}")
+                    st.error(t("An error occurred during prediction: {error}", error=str(e)))
                     return
 
-            # Weather is independent of the image model and optional Grad-CAM.
+        saved = st.session_state.get("accepted_result")
+        if saved:
+            result_index = saved["result_index"]
+            disease_name = CLASS_NAMES[result_index]
+            confidence_pct = round(float(saved["probabilities"][result_index]) * 100, 2)
+            prediction_col, score_col = st.columns(2)
+            prediction_col.metric(t("AI Screening Result"), t(disease_name))
+            score_col.metric(t("Model Score"), f"{confidence_pct:.2f}%")
+            st.caption(t("Model scores are not diagnostic certainty. Confirm findings with a field inspection."))
+            render_attention_map(image_bytes, result_index)
+            st.markdown(t("### What You Can Do"))
+            st.write(_disease_guidance(disease_name))
+            # Always render weather for THIS class and the CURRENT city. Existing
+            # weather cache/freshness rules remain the only forecast storage.
             from weather_ui import render_weather
             region = st.session_state["region"]
+            st.button(t("Refresh weather"), key="refresh_weather")
             render_weather(region, disease_name)
     else:
+        st.session_state.pop("accepted_result", None)
         st.session_state.pop("confirmation_image", None)
         st.session_state.pop("maize_confirmed", None)
-        st.info("Upload or capture a maize leaf image to begin.")
+        st.info(t("Upload or capture a maize leaf image to begin."))
 
 # ---------------------------------------------------------------------
 # Router
@@ -461,4 +415,4 @@ elif PAGE == "Disease Guide":
 
 
 st.divider()
-st.caption("GreenIntel v1.0 · Maize screening & decision support for farmers · Contact details in About GreenIntel")
+st.caption(t("GreenIntel v1.0 · Maize screening & decision support for farmers · Contact details in About GreenIntel"))
