@@ -1,4 +1,4 @@
-# GreenIntel v1.0
+# GreenIntel — Maize Disease Screening and Research Portfolio
 
 ### AI-Powered Maize Disease Screening and Agricultural Decision Support
 
@@ -9,6 +9,48 @@ The system is designed with **smallholder maize farmers, Somali and East African
 GreenIntel combines image-based disease screening, explainable AI, practical disease guidance, and weather-aware disease-risk information to support more informed crop-health decisions.
 
 > **GreenIntel provides AI-based screening and decision support. It is not a replacement for professional agricultural diagnosis.**
+
+---
+
+## Version and research status
+
+**Publication scope:** This is a documentation-only academic portfolio update to the public stable v1.0 baseline. The v1.1 and v1.2e features, candidate weights, audio assets, field datasets and associated development code described here are local research work, not included in this update. Installation instructions apply to v1.0 only.
+
+Stable v1.0 remains the default. The unpublished local v1.2e experiment introduces an opt-in hierarchical candidate; it is not externally validated or farmer-ready. The local development version passed 130 automated tests on 2026-12-15, including 11 hierarchical tests. These are software checks, not field accuracy measurements. Public release is pending rights and history review.
+
+| Model | Evaluation | Accuracy | Evidence status |
+|---|---|---:|---|
+| Stable v1.0 | PlantVillage image-level holdout (578 images) | 96.19% | Saved-prediction counts rechecked locally on 2026-12-15 |
+| v1.2e | Reported internal grouped field holdout | 86.07% | Historical result; not independently reproduced |
+
+The two evaluation sets differ; these figures do not establish a comparative improvement. See [model card](MODEL_CARD.md) and [experimental results](docs/EXPERIMENTAL_RESULTS.md).
+
+## Unpublished local experimental architecture and accessibility
+
+```mermaid
+flowchart TD
+    A[Maize leaf image] --> B[Manual confirmation and quality checks]
+    B --> C{Selected model}
+    C -->|Default| D[Stable four-class MobileNetV2]
+    C -->|Experimental opt-in| E[Stage 1: Diseased score]
+    E -->|Below 0.5| F[Healthy finding]
+    E -->|Above 0.5| G[Stage 2: Three disease classes]
+    E -->|Exactly 0.5| H[Uncertain]
+    G -->|Unique maximum| I[Possible disease finding]
+    G -->|Tied maximum| H
+    D --> J[Result and Grad-CAM]
+    F --> J
+    I --> J
+    H --> K[Uncertain result]
+    J --> L[English or Somali guidance]
+    L --> M[Optional experimental Somali audio]
+```
+
+Missing or invalid artifacts and invalid outputs fail closed. Stage 2 scores are conditional on disease routing, not calibrated certainty; the 0.5 boundary is not a validated abstention threshold. Stable rollback is explicit. The detailed integration notes remain in the local development workspace.
+
+Field adaptation work includes a collection protocol, intake/QC tooling and a read-only dataset audit. Visual grouping is intended to reduce leakage between splits; the exact evaluation split for the reported v1.2e result remains unresolved. See [research report](docs/RESEARCH_REPORT.md).
+
+English/Somali localization and offline-resilience behavior are implemented in the unpublished local development version only. Optional Somali TTS uses a backend whose documented license is CC BY-NC 4.0; it is experimental and non-commercial. Redistribution rights for generated audio and experimental weights remain under review. A remotely hosted application still needs connectivity; phone-local inference has not been benchmarked.
 
 ---
 
@@ -285,7 +327,7 @@ The final held-out PlantVillage test set contained **578 images**.
 
 The model produced approximately:
 
-**96.2% held-out test accuracy**
+**96.19% held-out test accuracy (556 of 578 saved predictions)**
 
 This result represents performance on the project's PlantVillage image-level test split.
 
@@ -301,7 +343,7 @@ PlantVillage images differ from real farm images in factors such as:
 - environmental conditions
 - unseen diseases
 
-The repository includes evaluation artifacts such as:
+The historical training documentation refers to evaluation artifacts such as:
 
 - confusion matrix
 - per-image test predictions
@@ -312,7 +354,7 @@ The repository includes evaluation artifacts such as:
 - model summary
 - training history
 
-See the [`training_reports/`](training_reports/) directory.
+The local development repository tracks these 13 artifacts in `training_reports/`, including `test_metrics.json` and `test_predictions.csv`. Public availability of individual artifacts depends on the stable baseline checkout.
 
 ---
 
@@ -320,7 +362,7 @@ See the [`training_reports/`](training_reports/) directory.
 
 Softmax confidence should not be interpreted as diagnostic certainty.
 
-During held-out testing, some incorrect predictions still received very high model scores.
+A local recheck of saved predictions on 2026-12-15 confirmed 556 correct predictions and 22 errors, all involving Northern Leaf Blight and Gray Leaf Spot; four wrong predictions scored at least 0.90. A retrospective 0.90 filter would withhold 18 wrong and 48 correct predictions, retaining 512 predictions including four errors. This illustration is not a validated threshold and does not establish field performance.
 
 Because correct and incorrect prediction scores overlap, GreenIntel v1.0 does **not** enable an arbitrary confidence-based rejection threshold by default.
 
@@ -504,6 +546,14 @@ GreenIntel includes focused tests covering areas such as:
 - weather logic
 - failure behavior
 
+Local verification on 2026-12-15 recorded 130 passing tests, including 11 hierarchical tests. The hierarchical module passed separately as well. These counts are not additive.
+
+Windows CMD (from the repository root):
+
+```cmd
+.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py" -v
+```
+
 These engineering tests confirm software behavior.
 
 They **do not establish real-world disease-detection accuracy**.
@@ -598,11 +648,11 @@ Detect images that differ strongly from the model's supported training distribut
 
 ### Somali and English Support
 
-Provide a bilingual interface to make the system more accessible to Somali farming communities while maintaining English accessibility.
+Evaluate and refine the unpublished local bilingual interface with intended users.
 
 ### Voice Assistance
 
-Allow farmers to listen to screening results and guidance.
+Evaluate the unpublished optional experimental Somali voice feature with native speakers and intended users.
 
 ### Additional Crops
 
@@ -641,7 +691,11 @@ More detailed technical documentation is available in:
 - [WEATHER.md](WEATHER.md) — weather-risk methodology
 - [V1_VALIDATION.md](V1_VALIDATION.md) — v1.0 validation policy
 - [UI_VALIDATION.md](UI_VALIDATION.md) — interface regression checks
-- [`training_reports/`](training_reports/) — training and evaluation artifacts
+- [Research report](docs/RESEARCH_REPORT.md) — methods and unresolved evidence
+- [Experimental results](docs/EXPERIMENTAL_RESULTS.md) — verification and historical metrics
+- [Roadmap](docs/ROADMAP.md) — research and release gates
+- [Changelog](CHANGELOG.md) — version history
+- `training_reports/` — historical artifact location; verify availability
 
 ---
 
