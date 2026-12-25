@@ -46,11 +46,17 @@ class GradCAM:
     different graph. The final Dense logit is used to avoid softmax saturation.
     """
 
-    def __init__(self, model):
+    def __init__(self, model, class_count=4, binary_sigmoid=False):
         import tensorflow as tf
         self.model = model
-        if tuple(model.input_shape) != (None, 256, 256, 3) or tuple(model.output_shape) != (None, 4):
-            raise GradCAMUnavailable("Expected the four-class 256 x 256 RGB model.")
+        self.class_count = class_count
+        self.binary_sigmoid = binary_sigmoid
+        outputs = 1 if binary_sigmoid else class_count
+        activation = 'sigmoid' if binary_sigmoid else 'softmax'
+        if class_count not in (2, 3, 4) or (binary_sigmoid and class_count != 2):
+            raise GradCAMUnavailable('Unsupported class contract.')
+        if tuple(model.input_shape) != (None, 256, 256, 3) or tuple(model.output_shape) != (None, outputs):
+            raise GradCAMUnavailable("Model shapes do not match the selected 256 x 256 RGB class contract.")
         candidates = [(i, layer) for i, layer in enumerate(model.layers)
                       if isinstance(layer, tf.keras.Model)
                       and any(isinstance(child, tf.keras.layers.Conv2D) for child in layer.layers)]
@@ -62,8 +68,8 @@ class GradCAM:
                 or not isinstance(tail[0], tf.keras.layers.GlobalAveragePooling2D)
                 or not isinstance(tail[1], tf.keras.layers.Dropout)
                 or not isinstance(tail[2], tf.keras.layers.Dense)
-                or tail[2].units != len(CLASS_NAMES)
-                or tail[2].get_config().get("activation") != "softmax"):
+                or tail[2].units != outputs
+                or tail[2].get_config().get("activation") != activation):
             raise GradCAMUnavailable("Unsupported classification head.")
         feature = next((layer for layer in reversed(backbone.layers)
                         if isinstance(layer, (tf.keras.layers.Conv2D,
@@ -82,7 +88,9 @@ class GradCAM:
         original = open_rgb(source)
         batch = tf.convert_to_tensor(prepare_image(original)[None], dtype=tf.float32)
         probabilities = np.asarray(self.model(batch, training=False))
-        if (probabilities.shape != (1, 4) or not np.isfinite(probabilities).all()
+        if self.binary_sigmoid and probabilities.shape == (1, 1):
+            probabilities = np.concatenate([1 - probabilities, probabilities], axis=1)
+        if (probabilities.shape != (1, self.class_count) or not np.isfinite(probabilities).all()
                 or np.any(probabilities < 0) or np.any(probabilities > 1)
                 or not np.allclose(probabilities.sum(axis=1), 1, atol=1e-4)):
             raise GradCAMUnavailable("Invalid model probabilities.")
@@ -90,8 +98,8 @@ class GradCAM:
             class_index = int(np.argmax(probabilities[0]))
         if (isinstance(class_index, (bool, np.bool_))
                 or not isinstance(class_index, (int, np.integer))
-                or not 0 <= class_index < len(CLASS_NAMES)):
-            raise GradCAMUnavailable("Class index must be between 0 and 3.")
+                or not 0 <= class_index < self.class_count):
+            raise GradCAMUnavailable("Class index is outside the selected model's output order.")
         normalized = self.prefix(batch, training=False)
         with tf.GradientTape(watch_accessed_variables=False) as tape:
             # Explicit watching also supports a completely frozen backbone.
@@ -101,8 +109,14 @@ class GradCAM:
             logits = tf.linalg.matmul(pooled, self.classifier.kernel)
             if self.classifier.use_bias:
                 logits = tf.nn.bias_add(logits, self.classifier.bias)
-            score = logits[:, int(class_index)]
-        if not np.allclose(tf.nn.softmax(logits).numpy(), probabilities, rtol=1e-5, atol=1e-6):
+            score = (logits[:, 0] * (-1 if class_index == 0 else 1)
+                     if self.binary_sigmoid else logits[:, int(class_index)])
+        if self.binary_sigmoid:
+            reconstructed = tf.sigmoid(logits).numpy()
+            reconstructed = np.concatenate([1 - reconstructed, reconstructed], axis=1)
+        else:
+            reconstructed = tf.nn.softmax(logits).numpy()
+        if not np.allclose(reconstructed, probabilities, rtol=1e-5, atol=1e-6):
             raise GradCAMUnavailable("Attention graph does not match model predictions.")
         gradients = tape.gradient(score, activations)
         if gradients is None or not bool(tf.reduce_all(tf.math.is_finite(gradients))):
