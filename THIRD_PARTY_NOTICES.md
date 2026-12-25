@@ -115,4 +115,3 @@ GreenIntel is an experimental academic research project. Reported internal evalu
 
 
 Third-party materials retain their respective licenses. These licenses do not automatically extend to the GreenIntel source code.
-
