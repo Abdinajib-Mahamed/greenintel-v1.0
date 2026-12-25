@@ -19,9 +19,7 @@ calibration and subgroup/error analysis. See README.md for the full limitations.
 
 ---
 
-# Experimental v1.2e — candidate model card (local research only)
-
-**Publication scope:** This is a documentation-only academic portfolio update to the public stable v1.0 baseline. The v1.1 and v1.2e features, candidate weights, audio assets, field datasets and associated development code described here are local research work, not included in this update. Installation instructions apply to v1.0 only.
+# Experimental v1.2e — candidate model card
 
 ## Intended use and version selection
 
@@ -58,7 +56,7 @@ Stage 1 fails on `quantization_config: null`. The existing compatibility loader
 uses a temporary archive removing that null field only, preserving weights and
 safe-mode loading. Real-model and Grad-CAM tests pass.
 
-Candidate checksums are recorded in local `models/v1_2e/integration_metadata.json`, which is not included in this documentation-only update.
+See `models/v1_2e/integration_metadata.json` for pinned candidate checksums.
 
 ## Evaluation
 

@@ -1,0 +1,36 @@
+{
+  "version": "v1.2e",
+  "status": "experimental internal candidate - NOT farmer-ready",
+  "external_validation": false,
+  "input_shape": [
+    null,
+    256,
+    256,
+    3
+  ],
+  "input_range": [
+    0,
+    255
+  ],
+  "normalization": "in_model: x / 127.5 - 1",
+  "stage1_output": "sigmoid P(Diseased)",
+  "stage2_classes": [
+    "Northern_Leaf_Blight",
+    "Common_Rust",
+    "Gray_Leaf_Spot"
+  ],
+  "sha256": {
+    "greenintel_v1_2e_healthy_diseased.keras": "2a145cc0241451b93b67e6f75041d5a3758a0cd8db8facfd2a8c5112e5f8bae0",
+    "greenintel_v1_2e_disease_specialist.keras": "7b380ffd1d327f8c8fde0e8506dd7be477c4fd16c0890d3dd50803cff6466bc1",
+    "hierarchical_config.json": "45220279274e8697be74460b11ad62192c73fef2be99ecf12296b41a9d447f30"
+  },
+  "reported_internal_grouped_holdout": {
+    "provenance": "User-supplied integration brief; not independently reproduced",
+    "healthy_recall": 1.0,
+    "nlb_recall": 1.0,
+    "common_rust_recall": 0.5556,
+    "gls_recall": 0.7222,
+    "accuracy": 0.8607,
+    "macro_f1": 0.8061
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "stage1": {
+    "0": "Healthy",
+    "1": "Diseased",
+    "threshold": 0.5
+  },
+  "stage2": {
+    "0": "Northern_Leaf_Blight",
+    "1": "Common_Rust",
+    "2": "Gray_Leaf_Spot"
+  },
+  "status": "internal candidate - NOT farmer-ready",
+  "external_validation": false
+}

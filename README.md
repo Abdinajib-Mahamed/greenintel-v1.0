@@ -1,4 +1,4 @@
-# GreenIntel — Maize Disease Screening and Research Portfolio
+# GreenIntel — Stable v1.0 and Experimental v1.2e
 
 ### AI-Powered Maize Disease Screening and Agricultural Decision Support
 
@@ -14,9 +14,7 @@ GreenIntel combines image-based disease screening, explainable AI, practical dis
 
 ## Version and research status
 
-**Publication scope:** This is a documentation-only academic portfolio update to the public stable v1.0 baseline. The v1.1 and v1.2e features, candidate weights, audio assets, field datasets and associated development code described here are local research work, not included in this update. Installation instructions apply to v1.0 only.
-
-Stable v1.0 remains the default. The unpublished local v1.2e experiment introduces an opt-in hierarchical candidate; it is not externally validated or farmer-ready. The local development version passed 130 automated tests on 2026-12-15, including 11 hierarchical tests. These are software checks, not field accuracy measurements. Public release is pending rights and history review.
+Stable v1.0 remains the default. The proposed v1.2.0-alpha release introduces an opt-in v1.2e hierarchical candidate; it is not externally validated or farmer-ready. The local development version passed 130 automated tests on 2026-12-15, including 11 hierarchical tests. These are software checks, not field accuracy measurements. Public release is pending rights and history review.
 
 | Model | Evaluation | Accuracy | Evidence status |
 |---|---|---:|---|
@@ -25,7 +23,7 @@ Stable v1.0 remains the default. The unpublished local v1.2e experiment introduc
 
 The two evaluation sets differ; these figures do not establish a comparative improvement. See [model card](MODEL_CARD.md) and [experimental results](docs/EXPERIMENTAL_RESULTS.md).
 
-## Unpublished local experimental architecture and accessibility
+## Experimental architecture and accessibility
 
 ```mermaid
 flowchart TD
@@ -46,11 +44,11 @@ flowchart TD
     L --> M[Optional experimental Somali audio]
 ```
 
-Missing or invalid artifacts and invalid outputs fail closed. Stage 2 scores are conditional on disease routing, not calibrated certainty; the 0.5 boundary is not a validated abstention threshold. Stable rollback is explicit. The detailed integration notes remain in the local development workspace.
+Missing or invalid artifacts and invalid outputs fail closed. Stage 2 scores are conditional on disease routing, not calibrated certainty; the 0.5 boundary is not a validated abstention threshold. Stable rollback is explicit. See [integration notes](docs/V1_2E_INTEGRATION.md).
 
 Field adaptation work includes a collection protocol, intake/QC tooling and a read-only dataset audit. Visual grouping is intended to reduce leakage between splits; the exact evaluation split for the reported v1.2e result remains unresolved. See [research report](docs/RESEARCH_REPORT.md).
 
-English/Somali localization and offline-resilience behavior are implemented in the unpublished local development version only. Optional Somali TTS uses a backend whose documented license is CC BY-NC 4.0; it is experimental and non-commercial. Redistribution rights for generated audio and experimental weights remain under review. A remotely hosted application still needs connectivity; phone-local inference has not been benchmarked.
+English/Somali localization and offline-resilience behavior are implemented. Optional Somali TTS uses a backend whose documented license is CC BY-NC 4.0; it is experimental and non-commercial. Redistribution rights for generated audio and experimental weights remain under review. A remotely hosted application still needs connectivity; phone-local inference has not been benchmarked.
 
 ---
 
@@ -354,7 +352,7 @@ The historical training documentation refers to evaluation artifacts such as:
 - model summary
 - training history
 
-The local development repository tracks these 13 artifacts in `training_reports/`, including `test_metrics.json` and `test_predictions.csv`. Public availability of individual artifacts depends on the stable baseline checkout.
+The local repository tracks these 13 artifacts in [`training_reports/`](training_reports/), including `test_metrics.json` and `test_predictions.csv`. Public-branch availability must be checked separately.
 
 ---
 
@@ -648,11 +646,11 @@ Detect images that differ strongly from the model's supported training distribut
 
 ### Somali and English Support
 
-Evaluate and refine the unpublished local bilingual interface with intended users.
+Evaluate and refine the existing bilingual interface with intended users.
 
 ### Voice Assistance
 
-Evaluate the unpublished optional experimental Somali voice feature with native speakers and intended users.
+Evaluate the existing optional experimental Somali voice feature with native speakers and intended users.
 
 ### Additional Crops
 

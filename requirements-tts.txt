@@ -1,0 +1,7 @@
+# Optional isolated CPU environment only; never install into .venv.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0+cpu
+transformers==4.49.0
+safetensors==0.5.3
+numpy==1.26.4
+psutil==7.0.0

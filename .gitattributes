@@ -1,0 +1,4 @@
+/models/v1_2e/*.json text eol=lf
+*.keras binary
+*.wav binary
+/research/** text eol=lf

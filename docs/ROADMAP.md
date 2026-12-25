@@ -1,7 +1,5 @@
 # Research roadmap (proposed)
 
-**Publication scope:** This is a documentation-only academic portfolio update to the public stable v1.0 baseline. The v1.1 and v1.2e features, candidate weights, audio assets, field datasets and associated development code described here are local research work, not included in this update. Installation instructions apply to v1.0 only.
-
 ## Release gate for v1.2.0-alpha
 
 Preserve stable v1.0 default and existing source-code rights. Review third-party

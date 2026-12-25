@@ -1,0 +1,43 @@
+{
+  "source": "facebook/mms-tts-som",
+  "revision": "8ddd841a6b4303b2bf778ea8ce93ea2ef349d182",
+  "license": "CC BY-NC 4.0",
+  "use": "Experimental non-commercial GreenIntel prototype only",
+  "model_sha256": "1cdd22aa91cf5de6bdcac5e289a56722467ce1cc82985e47f413f886cf9fd52c",
+  "voice_settings": {
+    "seed": 42,
+    "sample_rate": 16000,
+    "chunk_characters": 300,
+    "cpu_threads": 4
+  },
+  "clips": {
+    "Blight": {
+      "text": "Waan ku salaamay. Natiijada GreenIntel: sawirkan waxaa ka muuqda calaamado u eg Northern Leaf Blight.",
+      "language": "Soomaali",
+      "file": "blight.wav",
+      "sha256": "1ea154d4f552a5deb5cc3dc80fe3d53e09bd35d6aa1d016f95854a8d7a21dc88",
+      "duration_seconds": 8.678
+    },
+    "Common Rust": {
+      "text": "Waan ku salaamay. Natiijada GreenIntel: sawirkan waxaa ka muuqda calaamado u eg Common Rust.",
+      "language": "Soomaali",
+      "file": "common-rust.wav",
+      "sha256": "2eb79cf462059a7aab3b6c7eda55fb79b283572d718d53c5f3e4133343b9e78f",
+      "duration_seconds": 7.334
+    },
+    "Gray Leaf Spot": {
+      "text": "Waan ku salaamay. Natiijada GreenIntel: sawirkan waxaa ka muuqda calaamado u eg Gray Leaf Spot.",
+      "language": "Soomaali",
+      "file": "gray-leaf-spot.wav",
+      "sha256": "e2e60099b58d13066769d58d6c3204d43e2db9c3b8620c5baf51328877929ff5",
+      "duration_seconds": 8.358
+    },
+    "Healthy": {
+      "text": "Waan ku salaamay. Natiijada GreenIntel: sawirkan kama arkin wax cudur ah caleenta oo ka muuqda.",
+      "language": "Soomaali",
+      "file": "healthy.wav",
+      "sha256": "834b6aa0ef9cbd175266a210850ce96acac49ae6e82fb6b8222854ecbdba632d",
+      "duration_seconds": 7.894
+    }
+  }
+}

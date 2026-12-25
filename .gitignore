@@ -39,6 +39,25 @@ data/
 dataset/
 datasets/
 PlantVillage/
+/data_v1_2/
 
 # Codex/local tooling
 .codex/
+
+# Optional experimental non-commercial speech runtime and local assets
+.tts-venv/
+.tts-models/
+.tts-benchmark/
+# Local generated artifacts
+/output/
+/zero_engine_feasibility/
+/dir
+/echo
+/git
+/-files --others --exclude-standard
+/DATABASE_DESIGN.md
+/IMPLEMENTATION_PLAN.md
+/CLS
+/-files models
+/notepad
+/t

@@ -1,0 +1,39 @@
+{
+  "field_validation": {
+    "old_accuracy": 0.4836,
+    "new_accuracy": 0.9262
+  },
+  "locked_field_test": {
+    "images": 127,
+    "old_accuracy": 0.4409448818897638,
+    "new_accuracy": 0.905511811023622,
+    "old_macro_f1": 0.2612,
+    "new_macro_f1": 0.8751,
+    "new_confusion_matrix": [
+      [
+        57,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        22,
+        5,
+        0
+      ],
+      [
+        0,
+        3,
+        16,
+        0
+      ],
+      [
+        1,
+        3,
+        0,
+        20
+      ]
+    ]
+  }
+}

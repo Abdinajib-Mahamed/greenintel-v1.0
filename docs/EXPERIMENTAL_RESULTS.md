@@ -1,6 +1,4 @@
-# Experimental results and evidence status (academic portfolio research notes)
-
-**Publication scope:** This is a documentation-only academic portfolio update to the public stable v1.0 baseline. The v1.1 and v1.2e features, candidate weights, audio assets, field datasets and associated development code described here are local research work, not included in this update. Installation instructions apply to v1.0 only.
+# Experimental results and evidence status (review draft)
 
 ## Current local verification — 2026-12-15
 
@@ -78,3 +76,49 @@ or the 86.07% candidate result. The reported result remains unreproduced.
 - Independent evaluation on representative images collected outside development.
 
 No retraining is needed merely to reproduce a frozen-model evaluation.
+
+
+## Research Artifact Verification — December 25, 2026
+
+The recovered grouped dataset manifest is available at `research/manifests/field4_grouped_split_manifest_v1_2c.csv`.
+
+Local verification confirmed:
+
+- Total images: 617
+- Training images: 371
+- Validation images: 124
+- Locked holdout images: 122
+- Unique visual groups: 360
+- Groups crossing dataset splits: 0
+- Missing group identifiers: 0
+
+Class distribution:
+
+| Class | Images |
+|---|---:|
+| Common Rust | 135 |
+| Gray Leaf Spot | 91 |
+| Healthy | 113 |
+| Northern Leaf Blight | 278 |
+
+These checks establish group-level split integrity within the recovered manifest. They do not independently establish the completeness of visual grouping or the absence of all possible data leakage.
+
+### Earlier Field Experiment
+
+The saved evaluation artifact at `research/evaluations/v1_2_field_evaluation.json` records a separate experiment involving 127 locked test images.
+
+| Metric | Baseline | Fine-tuned |
+|---|---:|---:|
+| Validation accuracy | 48.36% | 92.62% |
+| Test accuracy | 44.09% | 90.55% |
+| Macro-F1 | 0.2612 | 0.8751 |
+
+The saved confusion matrix contains 115 correct predictions out of 127 test images, consistent with the reported test accuracy.
+
+### Grouped Hierarchical Experiment
+
+The historical v1.2e candidate achieved a reported internal grouped holdout accuracy of 86.07% and macro-F1 of 0.8061.
+
+The recovered manifest matches the historically reported dataset split counts. However, the exact association between this manifest, the released model weights, and the reported evaluation has not been independently established.
+
+The two experiments must not be treated as directly comparable because their evaluation partitions differ. Neither establishes independent field performance or deployment readiness.

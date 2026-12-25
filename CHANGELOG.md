@@ -1,8 +1,6 @@
-# Changelog and local research history
+# Changelog (proposed)
 
-**Publication scope:** This is a documentation-only academic portfolio update to the public stable v1.0 baseline. The v1.1 and v1.2e features, candidate weights, audio assets, field datasets and associated development code described here are local research work, not included in this update. Installation instructions apply to v1.0 only.
-
-## v1.2.0-alpha — local research, not released
+## v1.2.0-alpha — proposed, not yet released
 
 - Field collection protocol, manifest-driven intake, quality control and read-only audit.
 - Experimental two-stage model integration, explicit opt-in and stable rollback.
